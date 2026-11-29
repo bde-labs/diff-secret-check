@@ -1,0 +1,6 @@
+diff --git a/readme.txt b/readme.txt
+--- a/readme.txt
++++ b/readme.txt
+@@ -1 +1 @@
+-old text
++new text
