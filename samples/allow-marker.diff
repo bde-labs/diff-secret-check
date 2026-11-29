@@ -1,0 +1,5 @@
+--- a/config
++++ b/config
+@@ -0,0 +1,2 @@
++token = "obviously-fake-token" # secret-check: allow
++ordinary text # secret-check: allow
