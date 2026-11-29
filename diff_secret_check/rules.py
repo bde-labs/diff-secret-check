@@ -1,0 +1,40 @@
+"""Credential patterns and redacted previews."""
+
+import re
+from typing import NamedTuple
+
+
+class Match(NamedTuple):
+    rule: str
+    value: str
+
+
+SPECIFIC = (
+    ("private-key-header", re.compile(r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----")),
+    ("aws-access-key-id", re.compile(r"\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b")),
+    ("github-token", re.compile(r"\b(?:ghp_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,})\b")),
+    ("huggingface-token", re.compile(r"\bhf_[A-Za-z0-9]{10,}\b")),
+    ("slack-token", re.compile(r"\bxox(?:b|p|a|r|s)-[A-Za-z0-9-]{10,}\b")),
+)
+GENERIC = re.compile(
+    r"\b[a-z0-9_]*(?:api_?key|secret|token|password|passwd|auth_?token|access_?key|private_?key)\b\s*[:=]\s*(['\"])([^\r\n'\"\\]{12,})\1",
+    re.IGNORECASE,
+)
+
+
+def redact(value: str) -> str:
+    return (value[:4] if len(value) > 4 else "***") + "..."
+
+
+def find_matches(line: str) -> list[Match]:
+    matches: list[Match] = []
+    spans: list[tuple[int, int]] = []
+    for name, pattern in SPECIFIC:
+        for found in pattern.finditer(line):
+            matches.append(Match(name, found.group()))
+            spans.append(found.span())
+    for found in GENERIC.finditer(line):
+        start, end = found.span(2)
+        if not any(start <= left and right <= end for left, right in spans):
+            matches.append(Match("generic-secret-assignment", found.group(2)))
+    return matches
